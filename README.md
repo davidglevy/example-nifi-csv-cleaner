@@ -144,16 +144,17 @@ Loaded extensions for dgl.nifi:nifi-csv.cleaner-nar:0.1
     dgl.nifi.CsvCleanerProcessor
 ```
 
-The UI is then available at `https://127.0.0.1:8443/nifi` (NiFi 2.x generates single-user credentials on
-first start; set your own with `bin/nifi.sh set-single-user-credentials <user> <password>`). Add the
+The UI is then available at `https://localhost:8443/nifi` (NiFi 2.x enforces TLS SNI, so use the configured
+hostname such as `localhost` rather than `127.0.0.1`; it generates single-user credentials on first start,
+and you can set your own with `bin/nifi.sh set-single-user-credentials <user> <password>`). Add the
 **CsvCleanerProcessor** to the canvas, feed it FlowFiles (e.g. from a `GenerateFlowFile` processor), and
 route `success`/`failure`.
 
-The screenshot below shows a basic flow running in NiFi — a `GenerateFlowFile` producing dirty
-records into `CsvCleanerProcessor`, which cleaned 1,270 FlowFiles (In = Out) with nothing on the failure
-path:
+The screenshot below shows a basic flow running in **NiFi 2.9.0** — a `GenerateFlowFile` producing dirty
+records into `CsvCleanerProcessor`, which cleaned 2,420 FlowFiles (In = Out = 127.62 KB) with nothing on the
+failure path:
 
-![CsvCleanerProcessor running in a NiFi flow](docs/nifi-canvas-running.png)
+![CsvCleanerProcessor running in a NiFi 2.9.0 flow](docs/nifi-canvas-running.png)
 
 ## Notes
 
