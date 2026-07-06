@@ -149,6 +149,12 @@ first start; set your own with `bin/nifi.sh set-single-user-credentials <user> <
 **CsvCleanerProcessor** to the canvas, feed it FlowFiles (e.g. from a `GenerateFlowFile` processor), and
 route `success`/`failure`.
 
+The screenshot below shows a basic flow running in NiFi 1.28.1 — a `GenerateFlowFile` producing dirty
+records into `CsvCleanerProcessor`, which cleaned 1,270 FlowFiles (In = Out) with nothing on the failure
+path:
+
+![CsvCleanerProcessor running in a NiFi 1.28.1 flow](docs/nifi-canvas-running.png)
+
 ## Notes
 
 - The property and class names use the spelling "seperator" (rather than "separator"); the property keys
