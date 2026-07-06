@@ -52,7 +52,10 @@ Both properties must be non-empty.
 
 ## Project structure
 
-This is a standard NiFi NAR bundle built with Maven, using `org.apache.nifi:nifi-nar-bundles` **1.28.1** as the parent.
+This is a standard NiFi NAR bundle built with Maven, targeting NiFi **2.9.0**. Rather than inheriting the
+`org.apache.nifi:nifi-nar-bundles` parent (removed in NiFi 2.x), the build is self-contained: it manages the
+NiFi dependency versions itself and packages the `.nar` with the `org.apache.nifi:nifi-nar-maven-plugin`
+(2.3.0) configured directly in `nifi-csv.cleaner-nar/pom.xml`.
 
 ```
 csv-cleaner (pom)
@@ -71,7 +74,7 @@ The processor is registered as a NiFi service provider in:
 
 ## Building
 
-Requires Maven and a JDK. The bundle builds and runs on **Java 8, 11, or 17** (verified on Java 17).
+Requires Maven and **Java 21** (NiFi 2.x requires Java 21; verified on Java 21).
 
 ```bash
 mvn clean install
@@ -90,11 +93,8 @@ nifi-csv.cleaner-nar/target/nifi-csv.cleaner-nar-0.1.nar
 3. Restart NiFi.
 4. Add the **CsvCleanerProcessor** to your flow, configure the field and line separators, and connect the `success` and `failure` relationships.
 
-> This bundle targets NiFi **1.28.1** (the parent bundle version), the latest 1.x release. Deploy it
-> into a compatible NiFi runtime (NiFi 1.x, Java 8/11/17).
->
-> A jump to NiFi **2.x** is a larger migration: 2.x requires Java 21 and replaces the `nifi-nar-bundles`
-> parent/`nar` Maven plugin with a new extension-bundle build layout, so it is intentionally out of scope here.
+> This bundle targets NiFi **2.9.0** and must be deployed into a NiFi 2.x runtime (Java 21). It is not
+> compatible with NiFi 1.x runtimes, which load NARs built against the 1.x API.
 
 ## Testing
 
@@ -125,15 +125,15 @@ To verify the processor loads and runs inside an actual NiFi:
 # 1. Build the NAR
 mvn clean install
 
-# 2. Download and unpack NiFi 1.28.1
-curl -sLO https://archive.apache.org/dist/nifi/1.28.1/nifi-1.28.1-bin.zip
-unzip -q nifi-1.28.1-bin.zip
+# 2. Download and unpack NiFi 2.9.0 (requires Java 21)
+curl -sLO https://archive.apache.org/dist/nifi/2.9.0/nifi-2.9.0-bin.zip
+unzip -q nifi-2.9.0-bin.zip
 
 # 3. Drop the NAR into NiFi's lib/ directory
-cp nifi-csv.cleaner-nar/target/nifi-csv.cleaner-nar-0.1.nar nifi-1.28.1/lib/
+cp nifi-csv.cleaner-nar/target/nifi-csv.cleaner-nar-0.1.nar nifi-2.9.0/lib/
 
 # 4. Start NiFi
-nifi-1.28.1/bin/nifi.sh start
+nifi-2.9.0/bin/nifi.sh start
 ```
 
 On startup, `logs/nifi-app.log` will show the bundle being discovered:
@@ -144,19 +144,19 @@ Loaded extensions for dgl.nifi:nifi-csv.cleaner-nar:0.1
     dgl.nifi.CsvCleanerProcessor
 ```
 
-The UI is then available at `https://127.0.0.1:8443/nifi` (NiFi 1.28 generates single-user credentials on
+The UI is then available at `https://127.0.0.1:8443/nifi` (NiFi 2.x generates single-user credentials on
 first start; set your own with `bin/nifi.sh set-single-user-credentials <user> <password>`). Add the
 **CsvCleanerProcessor** to the canvas, feed it FlowFiles (e.g. from a `GenerateFlowFile` processor), and
 route `success`/`failure`.
 
-The screenshot below shows a basic flow running in NiFi 1.28.1 — a `GenerateFlowFile` producing dirty
+The screenshot below shows a basic flow running in NiFi — a `GenerateFlowFile` producing dirty
 records into `CsvCleanerProcessor`, which cleaned 1,270 FlowFiles (In = Out) with nothing on the failure
 path:
 
-![CsvCleanerProcessor running in a NiFi 1.28.1 flow](docs/nifi-canvas-running.png)
+![CsvCleanerProcessor running in a NiFi flow](docs/nifi-canvas-running.png)
 
 ## Notes
 
 - The property and class names use the spelling "seperator" (rather than "separator"); the property keys
   (`FIELD_SEPERATOR`, `LINE_SEPERATOR`) reflect this and must be matched exactly when configuring the processor.
-- The processor annotations (`@Tags`, `@CapabilityDescription`, etc.) are still the NiFi archetype placeholders.
+- Building requires **Java 21**, matching the NiFi 2.x runtime requirement.

@@ -19,38 +19,23 @@ package dgl.nifi;
 import org.apache.nifi.components.PropertyDescriptor;
 import org.apache.nifi.flowfile.FlowFile;
 import org.apache.nifi.logging.ComponentLog;
-import org.apache.nifi.annotation.behavior.ReadsAttribute;
-import org.apache.nifi.annotation.behavior.ReadsAttributes;
-import org.apache.nifi.annotation.behavior.WritesAttribute;
-import org.apache.nifi.annotation.behavior.WritesAttributes;
-import org.apache.nifi.annotation.lifecycle.OnScheduled;
 import org.apache.nifi.annotation.documentation.CapabilityDescription;
-import org.apache.nifi.annotation.documentation.SeeAlso;
 import org.apache.nifi.annotation.documentation.Tags;
 import org.apache.nifi.processor.exception.ProcessException;
 import org.apache.nifi.processor.AbstractProcessor;
 import org.apache.nifi.processor.ProcessContext;
 import org.apache.nifi.processor.ProcessSession;
-import org.apache.nifi.processor.ProcessorInitializationContext;
 import org.apache.nifi.processor.Relationship;
 import org.apache.nifi.processor.util.StandardValidators;
 import org.apache.nifi.util.StopWatch;
-import org.apache.nifi.processor.io.StreamCallback;
 
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
-@Tags({"example"})
-@CapabilityDescription("Provide a description")
-@SeeAlso({})
-@ReadsAttributes({@ReadsAttribute(attribute="", description="")})
-@WritesAttributes({@WritesAttribute(attribute="", description="")})
+@Tags({"csv", "text", "transform"})
+@CapabilityDescription("Normalizes delimited text that uses multi-character field and line separators "
+        + "into standard double-quoted CSV, routing to success or failure.")
 public class CsvCleanerProcessor extends AbstractProcessor {
 
     public static final PropertyDescriptor FIELD_SEPERATOR_PROP = new PropertyDescriptor
@@ -70,7 +55,7 @@ public class CsvCleanerProcessor extends AbstractProcessor {
             .required(true)
             .addValidator(StandardValidators.NON_EMPTY_VALIDATOR)
             .build();
-        
+
     public static final Relationship SUCCESS_RELATIONSHIP = new Relationship.Builder()
             .name("success")
             .description("Successful processing")
@@ -80,38 +65,23 @@ public class CsvCleanerProcessor extends AbstractProcessor {
             .name("failure")
             .description("Failed processing")
             .build();
-    
-    
-    private List<PropertyDescriptor> descriptors;
 
-    private Set<Relationship> relationships;
+    private static final List<PropertyDescriptor> PROPERTY_DESCRIPTORS = List.of(
+            FIELD_SEPERATOR_PROP,
+            LINE_SEPERATOR_PROP);
 
-    @Override
-    protected void init(final ProcessorInitializationContext context) {
-        final List<PropertyDescriptor> descriptors = new ArrayList<PropertyDescriptor>();
-        descriptors.add(FIELD_SEPERATOR_PROP);
-        descriptors.add(LINE_SEPERATOR_PROP);
-        this.descriptors = Collections.unmodifiableList(descriptors);
-
-        final Set<Relationship> relationships = new HashSet<Relationship>();
-        relationships.add(SUCCESS_RELATIONSHIP);
-        relationships.add(FAILURE_RELATIONSHIP);
-        this.relationships = Collections.unmodifiableSet(relationships);
-    }
+    private static final Set<Relationship> RELATIONSHIPS = Set.of(
+            SUCCESS_RELATIONSHIP,
+            FAILURE_RELATIONSHIP);
 
     @Override
     public Set<Relationship> getRelationships() {
-        return this.relationships;
+        return RELATIONSHIPS;
     }
 
     @Override
-    public final List<PropertyDescriptor> getSupportedPropertyDescriptors() {
-        return descriptors;
-    }
-
-    @OnScheduled
-    public void onScheduled(final ProcessContext context) {
-
+    public List<PropertyDescriptor> getSupportedPropertyDescriptors() {
+        return PROPERTY_DESCRIPTORS;
     }
 
     @Override
@@ -120,22 +90,22 @@ public class CsvCleanerProcessor extends AbstractProcessor {
         if ( flowFile == null ) {
             return;
         }
-        
+
         final ComponentLog logger = getLogger();
-        
+
         final StopWatch stopWatch = new StopWatch(true);
-        
-        String fieldSeperator = context.getProperty("FIELD_SEPERATOR").getValue();
-        String lineSeperator = context.getProperty("LINE_SEPERATOR").getValue();
-        
+
+        String fieldSeperator = context.getProperty(FIELD_SEPERATOR_PROP).getValue();
+        String lineSeperator = context.getProperty(LINE_SEPERATOR_PROP).getValue();
+
         try {
-        	
+
         	final ReplacerStreamCallback replacer = new ReplacerStreamCallback();
         	replacer.setFieldSeperator(fieldSeperator);
         	replacer.setLineSeperator(lineSeperator);
-        	
+
         	flowFile = session.write(flowFile, replacer);
-        	
+
         } catch (Exception e) {
             logger.warn("Transferred " + flowFile + " to 'failure' due to " + e, e);
             session.transfer(flowFile, FAILURE_RELATIONSHIP);
