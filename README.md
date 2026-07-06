@@ -52,7 +52,7 @@ Both properties must be non-empty.
 
 ## Project structure
 
-This is a standard NiFi NAR bundle built with Maven, using `org.apache.nifi:nifi-nar-bundles` **1.9.2** as the parent.
+This is a standard NiFi NAR bundle built with Maven, using `org.apache.nifi:nifi-nar-bundles` **1.28.1** as the parent.
 
 ```
 csv-cleaner (pom)
@@ -71,7 +71,7 @@ The processor is registered as a NiFi service provider in:
 
 ## Building
 
-Requires a JDK and Maven.
+Requires Maven and a JDK. The bundle builds and runs on **Java 8, 11, or 17** (verified on Java 17).
 
 ```bash
 mvn clean install
@@ -90,19 +90,64 @@ nifi-csv.cleaner-nar/target/nifi-csv.cleaner-nar-0.1.nar
 3. Restart NiFi.
 4. Add the **CsvCleanerProcessor** to your flow, configure the field and line separators, and connect the `success` and `failure` relationships.
 
-> This bundle targets NiFi **1.9.2** (the parent bundle version). Deploy it into a compatible NiFi runtime.
+> This bundle targets NiFi **1.28.1** (the parent bundle version), the latest 1.x release. Deploy it
+> into a compatible NiFi runtime (NiFi 1.x, Java 8/11/17).
+>
+> A jump to NiFi **2.x** is a larger migration: 2.x requires Java 21 and replaces the `nifi-nar-bundles`
+> parent/`nar` Maven plugin with a new extension-bundle build layout, so it is intentionally out of scope here.
 
 ## Testing
 
-Unit tests live in `nifi-csv.cleaner-processors/src/test/java/dgl/nifi/ReplacerStreamCallbackTest.java` and
-cover simple records, empty fields, quote/comma escaping, multi-line fields, and blank lines. Run them with:
+There are two ways to test the processor. Both use JUnit 5 (Jupiter).
+
+### 1. In-process (recommended, no NiFi install needed)
+
+Run `mvn test`. This executes:
+
+- **`ReplacerStreamCallbackTest`** — exercises the transform logic directly (simple records, empty
+  fields, quote/comma escaping, multi-line fields, blank lines).
+- **`CsvCleanerProcessorTest`** — exercises the processor through NiFi's `TestRunner`
+  (`org.apache.nifi.util.TestRunners`), which stands the processor up exactly as the NiFi runtime does:
+  property validation, scheduling, relationship routing, and FlowFile content assertions — all in-process.
 
 ```bash
 mvn test
 ```
 
 The suite also contains large-file throughput tests (`test5megabytes`, `test50megabytes`, `test500megabytes`)
-that are annotated `@Ignore` by default because they write multi-hundred-megabyte files to `/temp`.
+that are annotated `@Disabled` by default because they write multi-hundred-megabyte files to `/temp`.
+
+### 2. In a real NiFi installation
+
+To verify the processor loads and runs inside an actual NiFi:
+
+```bash
+# 1. Build the NAR
+mvn clean install
+
+# 2. Download and unpack NiFi 1.28.1
+curl -sLO https://archive.apache.org/dist/nifi/1.28.1/nifi-1.28.1-bin.zip
+unzip -q nifi-1.28.1-bin.zip
+
+# 3. Drop the NAR into NiFi's lib/ directory
+cp nifi-csv.cleaner-nar/target/nifi-csv.cleaner-nar-0.1.nar nifi-1.28.1/lib/
+
+# 4. Start NiFi
+nifi-1.28.1/bin/nifi.sh start
+```
+
+On startup, `logs/nifi-app.log` will show the bundle being discovered:
+
+```
+Loaded NAR file: .../nifi-csv.cleaner-nar-0.1.nar-unpacked
+Loaded extensions for dgl.nifi:nifi-csv.cleaner-nar:0.1
+    dgl.nifi.CsvCleanerProcessor
+```
+
+The UI is then available at `https://127.0.0.1:8443/nifi` (NiFi 1.28 generates single-user credentials on
+first start; set your own with `bin/nifi.sh set-single-user-credentials <user> <password>`). Add the
+**CsvCleanerProcessor** to the canvas, feed it FlowFiles (e.g. from a `GenerateFlowFile` processor), and
+route `success`/`failure`.
 
 ## Notes
 

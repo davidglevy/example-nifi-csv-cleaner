@@ -8,9 +8,9 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-import org.junit.Assert;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,7 +26,7 @@ public class ReplacerStreamCallbackTest {
 		String output = runForString(input);
 		String expected = "\"field1\",\"field2\",\"field3\"\n\"field1\",\"field2\",\"field3\"\n";
 		
-		Assert.assertEquals(expected, output);
+		Assertions.assertEquals(expected, output);
 	}
 
 	@Test
@@ -35,7 +35,7 @@ public class ReplacerStreamCallbackTest {
 		String output = runForString(input);
 		String expected = "\"field1\",\"\",\"field3\"\n\"field1\",\"field2\",\"field3\"\n";
 		
-		Assert.assertEquals(expected, output);
+		Assertions.assertEquals(expected, output);
 	}
 
 	
@@ -45,7 +45,7 @@ public class ReplacerStreamCallbackTest {
 		String output = runForString(input);
 		String expected = "\"fie,ld1\",\"f\"\"iel\"\"d2\",\"field3\"\n\"field1\",\"field2\",\"field3\"\n";
 		
-		Assert.assertEquals(expected, output);
+		Assertions.assertEquals(expected, output);
 	}
 
 	
@@ -55,7 +55,7 @@ public class ReplacerStreamCallbackTest {
 		String output = runForString(input);
 		String expected = "\"field1\",\"A\nmultiline\nfield\",\"field3\"\n\"field1\",\"field2\",\"field3\"\n";
 		
-		Assert.assertEquals(expected, output);
+		Assertions.assertEquals(expected, output);
 	}
 	
 	@Test
@@ -64,23 +64,23 @@ public class ReplacerStreamCallbackTest {
 		String output = runForString(input);
 		String expected = "\"field1\",\"field2\",\"field3\"\n\n\"field1\",\"field2\",\"field3\"\n";
 		
-		Assert.assertEquals(expected, output);
+		Assertions.assertEquals(expected, output);
 	}
 
 	@Test
-	@Ignore
+	@Disabled
 	public void test5megabytes() {
 		processFileOfSize(5);
 	}
 
 	@Test
-	@Ignore
+	@Disabled
 	public void test50megabytes() {
 		processFileOfSize(50);
 	}
 
 	@Test
-	@Ignore
+	@Disabled
 	public void test500megabytes() {
 		processFileOfSize(500);
 	}
